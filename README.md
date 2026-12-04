@@ -4,14 +4,14 @@
 
 A trading bot whose every decision is recorded on Ethereum, so anyone can check it later without trusting me.
 
-**[Live dashboard](http://18.224.206.193)** · **[Live paper-trading bot](http://18.224.206.193:8081)** · **[Contract on Etherscan](https://sepolia.etherscan.io/address/0x57AfFe0184Bb5A9EfcaEe523b77D17880948A955)** · ERC-8004 agent **#9896**
+**[Live dashboard](https://chainproof.zenishborad.me)** · **[Live paper-trading bot](https://bot.zenishborad.me)** · **[Contract on Etherscan](https://sepolia.etherscan.io/address/0x57AfFe0184Bb5A9EfcaEe523b77D17880948A955)** · ERC-8004 agent **#9896**
 
 ![ChainProof dashboard](docs/dashboard.png)
 
 ## Highlights
 
 - The bot made **30 trading decisions**. Each one was hashed (keccak256), signed (ECDSA) and stored in a contract on **Ethereum Sepolia**, where it can't be changed.
-- The [dashboard](http://18.224.206.193) re-checks all 30 **in your browser**: it hashes the published data itself, reads the records from the chain and recovers the signer. Edit any decision in the tamper test and its hash stops matching.
+- The [dashboard](https://chainproof.zenishborad.me) re-checks all 30 **in your browser**: it hashes the published data itself, reads the records from the chain and recovers the signer. Edit any decision in the tamper test and its hash stops matching.
 - The agent is registered under **ERC-8004**, with a Validation Registry I wrote and deployed because the official deployments don't include one.
 - **33 tests** run in CI on every push: 19 in Foundry (including fuzz tests against forked Sepolia) and 14 in Python.
 
@@ -90,8 +90,9 @@ Full addresses, transactions and gas figures are in [DEPLOYMENTS.md](DEPLOYMENTS
 **It doesn't prove:**
 - **That the strategy is good.** The committed BTC run is the best of 48 parameter sets: +38.5%, Sharpe 0.64. The same strategy returned −6.4% on ETH and −34.1% on SOL. These are in-sample numbers. [`evaluate_backtest.py`](trading-bot/evaluate_backtest.py) adds fees, a buy-and-hold benchmark and an out-of-sample test.
 - **That the parameters weren't picked after seeing results.**
+- **That a record came from ChainProof just because it is in the registry.** The registry is open: anyone can submit a commitment and name any signer, and it stores signatures without checking them. A record counts only when `verify.py` or the dashboard recovers the ChainProof attestation key from its signature, so anything else written there is ignored.
 - **That no decisions are missing.** Hashes show records weren't rewritten, not that the set is complete. Omissions become detectable because the replay is deterministic: anyone can re-run the declared rules and compare.
-- **Live trading.** The 30 committed decisions are a replay of historical data. The separate [paper-trading bot](http://18.224.206.193:8081) runs the same strategy on live prices with pretend money.
+- **Live trading.** The 30 committed decisions are a replay of historical data. The separate [paper-trading bot](https://bot.zenishborad.me) runs the same strategy on live prices with pretend money.
 
 ## Run it locally
 
@@ -117,7 +118,7 @@ ChainProof/
 
 ## Next
 
-- Commit the price-series fixture so `replay_check.py` runs from a clean clone.
+- Commit the price-series fixture so `replay_check.py` runs from a clean clone: run `python verification-layer/export_price_fixture.py` on the machine with the bot's database, then commit `verification-layer/fixtures/BTC-USD.csv`. CI runs the replay check as soon as the file exists.
 - Commit hold decisions too, so the committed set is complete by construction.
 - Registry v2: verify signatures on-chain with `ecrecover` and record `block.timestamp`.
 - Key validation requests by `(agentId, requestHash)` to stop a third party registering a public hash first.
