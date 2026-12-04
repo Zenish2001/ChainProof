@@ -2,7 +2,7 @@
 
 The part of [ChainProof](../README.md) that records the trading bot's decisions on Ethereum and lets anyone check them. It doesn't trade; it proves the published decisions are the real ones.
 
-**[Live dashboard](http://18.224.206.193)** · **[ChainProofRegistry on Etherscan](https://sepolia.etherscan.io/address/0x57AfFe0184Bb5A9EfcaEe523b77D17880948A955)**
+**[Live dashboard](https://chainproof.zenishborad.me)** · **[ChainProofRegistry on Etherscan](https://sepolia.etherscan.io/address/0x57AfFe0184Bb5A9EfcaEe523b77D17880948A955)**
 
 ![Verification dashboard](../docs/dashboard.png)
 
