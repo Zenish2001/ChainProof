@@ -215,7 +215,16 @@ python verify.py</code></pre>
   </footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<!-- ethers.js from the CDN, pinned by its hash; if the CDN is blocked, the same file from this server -->
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"
+        integrity="sha384-6Zl0Pc8zjSz8KvmNeXRvUQgY4ryFb+BwDvKCmLYcBME0joAaru491tQgi9B7zsMM"
+        crossorigin="anonymous"></script>
+<script>
+  if (typeof ethers === "undefined") {
+    document.write('<script src="{{ url_for('static', filename='js/vendor/ethers-6.13.4.umd.min.js') }}"' +
+      ' integrity="sha384-6Zl0Pc8zjSz8KvmNeXRvUQgY4ryFb+BwDvKCmLYcBME0joAaru491tQgi9B7zsMM"><\/script>');
+  }
+</script>
 <script src="{{ url_for('static', filename='js/canonical.js') }}"></script>
 <script src="{{ url_for('static', filename='js/chainproof_script.js') }}"></script>
 </body>

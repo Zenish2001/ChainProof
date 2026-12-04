@@ -2,7 +2,7 @@
 
 The trading strategy behind [ChainProof](../README.md), running live on Coinbase prices with $10,000 of pretend money. No real funds.
 
-**[Live dashboard](http://18.224.206.193:8081)**
+**[Live dashboard](https://bot.zenishborad.me)**
 
 ![Trading bot dashboard](../docs/trading-bot.png)
 

@@ -47,7 +47,8 @@
   }
   const ACTION_LABEL = { BUY: "Buy", SELL: "Sell", STOP_LOSS: "Stop-loss", TAKE_PROFIT: "Take-profit", SIGNAL: "Exit on signal" };
   const actionLabel = (a) => ACTION_LABEL[a] || a;
-  const hashOf = (text) => ethers.keccak256(ethers.toUtf8Bytes(text));
+  const hasEthers = () => typeof ethers !== "undefined";
+  const hashOf = (text) => hasEthers() ? ethers.keccak256(ethers.toUtf8Bytes(text)) : "needs ethers.js, which didn't load";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function retry(fn, tries = 4) {
@@ -222,8 +223,8 @@
   function renderLedger() {
     $("ledger").innerHTML = DATA.decisions
       .map((d) => {
-        const h = hashOf(d.canonical).toLowerCase();
-        return `<li id="chip-${d.index}" class="chip chip-wait" title="#${d.index} ${esc(actionLabel(d.payload.action))}, hash ${h.slice(0, 10)}…">${d.index}</li>`;
+        const hash = hasEthers() ? `, hash ${hashOf(d.canonical).toLowerCase().slice(0, 10)}…` : "";
+        return `<li id="chip-${d.index}" class="chip chip-wait" title="#${d.index} ${esc(actionLabel(d.payload.action))}${hash}">${d.index}</li>`;
       })
       .join("");
   }
@@ -496,19 +497,21 @@
       $("decision-rows").innerHTML = `<tr><td colspan="7" class="bad">Couldn't load the published decisions. Reload the page to try again.</td></tr>`;
       return;
     }
+    // The published data needs no library: show it even if ethers.js can't load
+    renderLedger();
+    renderChart();
+    renderTable();
+    renderPerformance();
     if (typeof ethers === "undefined") {
-      $("verify-result").innerHTML = `<p class="result-line bad">The ethers.js library didn't load, so the browser can't verify. Check your connection or ad blocker and reload.</p>`;
+      $("verify-result").innerHTML = `<p class="result-line bad">The ethers.js library didn't load, so the browser can't verify. Check your connection or ad blocker and reload. The published decisions are shown below, and <code>python verify.py</code> runs the same check from a terminal.</p>`;
+      $("tamper-onchain").textContent = "Needs ethers.js";
       return;
     }
     const n = DATA.decisions.length;
     $("verify-btn").textContent = `Verify all ${n} decisions`;
     $("verify-btn").disabled = false;
     $("verify-btn").addEventListener("click", verifyAll);
-    renderLedger();
-    renderChart();
-    renderTable();
     setupTamper();
-    renderPerformance();
     renderErc8004();
   }
 
