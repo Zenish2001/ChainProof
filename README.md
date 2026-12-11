@@ -11,7 +11,7 @@ A trading bot whose every decision is recorded on Ethereum, so anyone can check 
 ## Highlights
 
 - The bot made **30 trading decisions**. Each one was hashed (keccak256), signed (ECDSA) and stored in a contract on **Ethereum Sepolia**, where it can't be changed.
-- The [dashboard](https://chainproof.zenishborad.me) re-checks all 30 **in your browser**: it hashes the published data itself, reads the records from the chain and recovers the signer. Edit any decision in the tamper test and its hash stops matching.
+- The [dashboard](https://chainproof.zenishborad.me) re-checks all 30 **in your browser**: it hashes the published data itself, reads the records from the chain and recovers the signer. Edit any decision in the tamper test and its hash stops matching. After a check you can download the results as a JSON report.
 - The agent is registered under **ERC-8004**, with a Validation Registry I wrote and deployed because the official deployments don't include one.
 - **37 tests** run in CI on every push: 19 in Foundry (including fuzz tests against forked Sepolia) and 18 in Python, including checks that the dashboard serves data rather than verdicts and that its in-browser serializer matches Python byte for byte.
 
@@ -22,7 +22,7 @@ A trading bot whose every decision is recorded on Ethereum, so anyone can check 
 | Smart contracts | Solidity, Foundry (unit, fuzz and fork tests), ERC-721 / ERC-8004, EIP-191 signatures |
 | Cryptography | keccak256 commitments, ECDSA signing and signer recovery, canonical serialization |
 | Backend | Python, Web3.py, eth-account, pandas, Flask |
-| Frontend | JavaScript, ethers.js (verification runs in the browser) |
+| Frontend | JavaScript, ethers.js (verification runs in the browser), interactive SVG charts with no chart library |
 | Trading | Technical indicators, backtesting, risk rules (stop-loss / take-profit), Sharpe ratio |
 | DevOps | GitHub Actions CI, Docker, Docker Compose, AWS EC2, Caddy |
 
@@ -32,6 +32,7 @@ A trading bot whose every decision is recorded on Ethereum, so anyone can check 
 |---|---|
 | Run `verify.py` or the dashboard | Python 3.10+ and an internet connection (a public Sepolia RPC is built in) |
 | Run the contract tests | [Foundry](https://book.getfoundry.sh/getting-started/installation) |
+| Run every Python test | Node.js too, for the test that checks the browser's serializer against Python (skipped without it) |
 | Run with Docker | Docker and Docker Compose |
 | Use the dashboard | Any modern browser. No wallet or keys |
 
@@ -52,6 +53,20 @@ RESULT: 30/30 commitment hashes verified
 ```
 
 Change one price in `results/chainproof_replay_decisions.csv` and run it again: that decision fails. `python tamper_test.py` runs this experiment for you.
+
+## The dashboard
+
+The page at [chainproof.zenishborad.me](https://chainproof.zenishborad.me) shows:
+
+- **Verify all 30 decisions.** Your browser hashes each decision, reads its record from Sepolia and recovers the signer. Each record goes green or red, and you can download the results as a JSON report that names the block your browser read from.
+- **The 30 decisions** on a BTC price chart and in a table with each indicator's vote (RSI, MACD, SMA, Bollinger). Filter by entries, exits or failed checks. Click a point or a row to see the exact bytes that were hashed. Each decision has its own link, such as [`#d-17`](https://chainproof.zenishborad.me/#d-17).
+- **The 15 trades** the decisions pair into, with the return of each, the win rate and the best and worst trade.
+- **A tamper test.** Edit any field of a decision and watch its hash stop matching the one on-chain.
+- **The ERC-8004 records**, read live from the Validation Registry.
+
+| Decisions | Trades |
+|---|---|
+| ![Decisions chart and table](docs/dashboard-decisions.png) | ![Trades breakdown](docs/dashboard-trades.png) |
 
 ## How it works
 
@@ -101,9 +116,9 @@ Full addresses, transactions and gas figures are in [DEPLOYMENTS.md](DEPLOYMENTS
 | Verification dashboard | `cd verification-layer && pip install -r requirements.txt flask && python dashboard/dashboard_app.py` → http://localhost:5002 |
 | Paper-trading bot | `cd trading-bot && pip install -r requirements-dashboard.txt && python frontend/app.py` → http://localhost:5001 |
 | Contract tests | `cd validator && forge install foundry-rs/forge-std && forge test --fork-url https://ethereum-sepolia-rpc.publicnode.com` |
-| Python tests | `pip install -r verification-layer/requirements.txt pytest && pytest tests/` |
+| Python tests | `pip install -r verification-layer/requirements.txt flask pytest && pytest tests/` |
 
-Both web apps have Dockerfiles. The live versions run with Docker Compose on AWS EC2 behind a Caddy reverse proxy.
+Both web apps have Dockerfiles. The live versions run with Docker Compose on AWS EC2 behind a Caddy reverse proxy. Set `SITE_URL` to each site's public address so link previews point at the right place (it defaults to the live domains).
 
 ## Repository layout
 
@@ -112,7 +127,7 @@ ChainProof/
 ├── verification-layer/   verify.py, tamper test, commitment pipeline, dashboard
 ├── validator/            ERC-8004 ValidationRegistry + ChainProofValidator (Foundry)
 ├── trading-bot/          strategy, backtester, paper-trading bot and its dashboard
-├── tests/                Python tests for the verifier and the strategy
+├── tests/                Python tests for the verifier, the strategy and the dashboard
 └── agent.json            ERC-8004 registration file
 ```
 

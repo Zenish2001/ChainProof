@@ -47,6 +47,7 @@ python frontend/app.py                      # http://localhost:5001
 | `ALLOW_CONTROL` | `0` | `1` shows Start/Stop buttons. Keep it off on a public server |
 | `AUTOSTART` | `1` | Start the bot with the web server |
 | `STATE_DIR` | `data/` | Where the SQLite database and portfolio file live |
+| `SITE_URL` | `https://bot.zenishborad.me` | Public address, used in link previews |
 
 To start fresh, delete `data/trading_bot.db` and `data/paper_portfolio.json`.
 
