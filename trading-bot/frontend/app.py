@@ -14,6 +14,7 @@ Environment variables:
                        stop the bot.
   CHECK_INTERVAL=300   seconds between trading cycles
   STATE_DIR=...        where the SQLite file and portfolio JSON are kept
+  SITE_URL=...         public address, used in link previews
 
 Run locally from trading-bot/:
     python frontend/app.py          -> http://localhost:5001
@@ -47,9 +48,20 @@ ETHERSCAN_URL = f"https://sepolia.etherscan.io/address/{CHAINPROOF_CONTRACT}"
 INITIAL_CAPITAL = 10_000.0
 CHAINPROOF_URL = os.environ.get("CHAINPROOF_URL", "https://github.com/Zenish2001/ChainProof")
 REPO_URL = "https://github.com/Zenish2001/ChainProof/tree/main/trading-bot"
+# Public address of the site, used for link previews (og:url, og:image).
+SITE_URL = os.environ.get("SITE_URL", "https://bot.zenishborad.me").rstrip("/")
 
 app = Flask(__name__)
 app.json.sort_keys = False  # keep indicator order as written
+
+
+@app.after_request
+def security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return resp
 db = TradingDatabase()
 
 bot = PaperTradingBot(symbols=SYMBOLS, initial_capital=INITIAL_CAPITAL,
@@ -91,6 +103,7 @@ def dashboard():
         chainproof_url=CHAINPROOF_URL,
         repo_url=REPO_URL,
         etherscan_url=ETHERSCAN_URL,
+        site_url=SITE_URL,
     )
 
 

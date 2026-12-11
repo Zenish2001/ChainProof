@@ -13,7 +13,7 @@ A trading bot whose every decision is recorded on Ethereum, so anyone can check 
 - The bot made **30 trading decisions**. Each one was hashed (keccak256), signed (ECDSA) and stored in a contract on **Ethereum Sepolia**, where it can't be changed.
 - The [dashboard](https://chainproof.zenishborad.me) re-checks all 30 **in your browser**: it hashes the published data itself, reads the records from the chain and recovers the signer. Edit any decision in the tamper test and its hash stops matching.
 - The agent is registered under **ERC-8004**, with a Validation Registry I wrote and deployed because the official deployments don't include one.
-- **33 tests** run in CI on every push: 19 in Foundry (including fuzz tests against forked Sepolia) and 14 in Python.
+- **37 tests** run in CI on every push: 19 in Foundry (including fuzz tests against forked Sepolia) and 18 in Python, including checks that the dashboard serves data rather than verdicts and that its in-browser serializer matches Python byte for byte.
 
 ## Skills shown
 

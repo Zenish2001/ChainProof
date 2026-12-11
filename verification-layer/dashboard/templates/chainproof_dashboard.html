@@ -6,6 +6,15 @@
   <meta name="theme-color" content="#1b1d1f" />
   <title>ChainProof | Zenish Borad</title>
   <meta name="description" content="ChainProof records each decision of a trading bot on Ethereum Sepolia. Check all 30 in your browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ChainProof: a trading bot that writes every decision to Ethereum" />
+  <meta property="og:description" content="30 trading decisions, hashed, signed and stored on Ethereum Sepolia. Check all of them in your browser, no wallet needed." />
+  <meta property="og:url" content="{{ site_url }}/" />
+  <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='og-image.jpg') }}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="{{ site_url }}/" />
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/chainproof_style.css') }}" />
 </head>
@@ -66,7 +75,7 @@
           <div><dt>Contract</dt><dd><a href="https://sepolia.etherscan.io/address/{{ contract }}" target="_blank" rel="noreferrer"><code>{{ contract[:8] }}…{{ contract[-4:] }}</code></a></dd></div>
           <div><dt>Signer</dt><dd><code>0xBd12…2c9f</code></dd></div>
           <div><dt>ERC-8004 agent</dt><dd>#9896</dd></div>
-          <div><dt>Tests in CI</dt><dd>33</dd></div>
+          <div><dt>Tests in CI</dt><dd>37</dd></div>
         </dl>
       </aside>
     </section>
@@ -85,7 +94,7 @@
           calls <code>agentExists()</code>, which the deployed Identity Registry doesn't have, so it
           reverts. Mine uses <code>isAuthorizedOrOwner()</code> instead. Details are in the README.
         </li>
-        <li>33 automated tests that run on every push: 19 in Foundry (including fuzz tests and tests against forked Sepolia) and 14 in Python.</li>
+        <li>37 automated tests that run on every push: 19 in Foundry (including fuzz tests and tests against forked Sepolia) and 18 in Python.</li>
         <li>The trading logic: RSI, MACD, SMA 20/50 and Bollinger Bands each vote, and the bot trades when two agree. Stop-loss and take-profit are included.</li>
       </ul>
     </section>
