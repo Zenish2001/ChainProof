@@ -42,8 +42,6 @@ pip install flask
 python dashboard/dashboard_app.py   # http://localhost:5002
 ```
 
-The dashboard sends only the published data. The visitor's browser hashes it with ethers.js, reads the records from Sepolia itself and recovers the signers, so it doesn't rely on trusting the server. It also has a tamper test where you can edit any field of a decision. Other parts: a breakdown of the 15 entry/exit trades, each indicator's vote on every decision, filters (entries, exits, failed checks), a link to each decision (`#d-12`), and a JSON report of your verification run that you can download.
-
 <details>
 <summary>Recreate everything from scratch</summary>
 
@@ -60,6 +58,25 @@ python replay_check.py              # re-runs the strategy from fixtures/BTC-USD
 ```
 </details>
 
+## The dashboard
+
+The server sends only the published data. The visitor's browser hashes it with ethers.js, reads the records from Sepolia itself and recovers the signers, so it doesn't rely on trusting the server. `tests/test_dashboard.py` checks that the server never sends a hash or a verdict, and that the browser's serializer writes exactly the bytes Python hashes.
+
+| Part | What it does |
+|---|---|
+| Verify all 30 | Checks every hash and signature in the browser. The results can be downloaded as a JSON report, with the block number that was read |
+| Decisions | Price chart and table with each indicator's vote. Filter by entries, exits or failed checks; click a point or row for the exact hashed bytes; each decision has its own link (`#d-12`) |
+| Trades | The 15 entry/exit trades with per-trade returns, win rate, best and worst |
+| Tamper test | Edit any field of a decision and its hash stops matching the one on-chain |
+| ERC-8004 | The agent's validation record, read live from Sepolia |
+
+![Trades breakdown](../docs/dashboard-trades.png)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `SITE_URL` | `https://chainproof.zenishborad.me` | Public address, used in link previews |
+| `BROWSER_RPC_URL` | none | A Sepolia RPC the browser tries first. Visitors can see it, so use a key restricted to your domain |
+
 ## What's real and what's simplified
 
 **Real:** the unmodified strategy code, real BTC-USD prices and backtest, real Sepolia transactions, and verification from a clean clone with only public data.
@@ -75,7 +92,7 @@ python replay_check.py              # re-runs the strategy from fixtures/BTC-USD
 | `generate_replay_data.py`, `commit_and_sign.py` | Create and sign the commitments |
 | `scripts/` | Deploy the contract and submit commitments |
 | `results/` | Published decisions, commitments, on-chain log and the parameter sweep |
-| `dashboard/` | The verification dashboard (Flask + ethers.js) |
+| `dashboard/` | The verification dashboard (Flask + ethers.js, SVG charts) |
 
 ## Skills shown
 
