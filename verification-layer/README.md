@@ -42,7 +42,7 @@ pip install flask
 python dashboard/dashboard_app.py   # http://localhost:5002
 ```
 
-The dashboard sends only the published data. The visitor's browser hashes it with ethers.js, reads the records from Sepolia itself and recovers the signers, so it doesn't rely on trusting the server. It also has a tamper test where you can edit any field of a decision.
+The dashboard sends only the published data. The visitor's browser hashes it with ethers.js, reads the records from Sepolia itself and recovers the signers, so it doesn't rely on trusting the server. It also has a tamper test where you can edit any field of a decision. Other parts: a breakdown of the 15 entry/exit trades, each indicator's vote on every decision, filters (entries, exits, failed checks), a link to each decision (`#d-12`), and a JSON report of your verification run that you can download.
 
 <details>
 <summary>Recreate everything from scratch</summary>

@@ -38,6 +38,8 @@ from verify import (  # noqa: E402
 
 RESULTS_DIR = os.path.join(LAYER_DIR, "results")
 REPO_URL = "https://github.com/Zenish2001/ChainProof"
+# Public address of the site, used for link previews (og:url, og:image).
+SITE_URL = os.environ.get("SITE_URL", "https://chainproof.zenishborad.me").rstrip("/")
 
 # Read-only RPC endpoints the browser may use. BROWSER_RPC_URL, if set, is
 # tried first. Anything put here is visible to visitors, so only use a key
@@ -60,6 +62,15 @@ ERC8004 = {
 }
 
 app = Flask(__name__)
+
+
+@app.after_request
+def security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return resp
 
 
 def _clean(value):
@@ -130,7 +141,9 @@ DATA = build_data()
 
 @app.route("/")
 def dashboard():
-    return render_template("chainproof_dashboard.html", repo_url=REPO_URL, contract=CONTRACT_ADDRESS)
+    return render_template(
+        "chainproof_dashboard.html", repo_url=REPO_URL, contract=CONTRACT_ADDRESS, site_url=SITE_URL
+    )
 
 
 @app.route("/api/data")
