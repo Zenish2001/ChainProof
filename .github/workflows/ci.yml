@@ -14,7 +14,12 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install pandas numpy web3 eth-account pytest
+        run: pip install pandas numpy web3 eth-account flask pytest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax-check the dashboard scripts
+        run: for f in verification-layer/dashboard/static/js/*.js trading-bot/frontend/static/js/*.js; do node --check "$f"; done
       - name: Unit tests
         run: pytest -q tests
       - name: Verify the published commitments against Sepolia

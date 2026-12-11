@@ -6,6 +6,15 @@
   <meta name="theme-color" content="#1b1d1f" />
   <title>ChainProof | Zenish Borad</title>
   <meta name="description" content="ChainProof records each decision of a trading bot on Ethereum Sepolia. Check all 30 in your browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ChainProof: a trading bot that writes every decision to Ethereum" />
+  <meta property="og:description" content="30 trading decisions, hashed, signed and stored on Ethereum Sepolia. Check all of them in your browser, no wallet needed." />
+  <meta property="og:url" content="{{ site_url }}/" />
+  <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='og-image.jpg') }}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="{{ site_url }}/" />
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/chainproof_style.css') }}" />
 </head>
@@ -15,6 +24,7 @@
     <a class="wordmark" href="/"><img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="22" height="22" />ChainProof</a>
     <nav aria-label="Links">
       <a href="#decisions">Decisions</a>
+      <a href="#trades">Trades</a>
       <a href="#tamper">Tamper test</a>
       <a href="#erc8004">ERC-8004</a>
       <a href="{{ repo_url }}" target="_blank" rel="noreferrer">GitHub</a>
@@ -40,6 +50,7 @@
         <div class="verify-row">
           <button id="verify-btn" class="button button-primary" disabled>Verify all 30 decisions</button>
           <a class="button" href="https://sepolia.etherscan.io/address/{{ contract }}" target="_blank" rel="noreferrer">Contract on Etherscan</a>
+          <button id="report-btn" class="button" type="button" hidden>Download report (JSON)</button>
         </div>
         <div id="verify-progress" class="progress" hidden>
           <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
@@ -64,7 +75,7 @@
           <div><dt>Contract</dt><dd><a href="https://sepolia.etherscan.io/address/{{ contract }}" target="_blank" rel="noreferrer"><code>{{ contract[:8] }}…{{ contract[-4:] }}</code></a></dd></div>
           <div><dt>Signer</dt><dd><code>0xBd12…2c9f</code></dd></div>
           <div><dt>ERC-8004 agent</dt><dd>#9896</dd></div>
-          <div><dt>Tests in CI</dt><dd>33</dd></div>
+          <div><dt>Tests in CI</dt><dd>37</dd></div>
         </dl>
       </aside>
     </section>
@@ -83,14 +94,14 @@
           calls <code>agentExists()</code>, which the deployed Identity Registry doesn't have, so it
           reverts. Mine uses <code>isAuthorizedOrOwner()</code> instead. Details are in the README.
         </li>
-        <li>33 automated tests that run on every push: 19 in Foundry (including fuzz tests and tests against forked Sepolia) and 14 in Python.</li>
+        <li>37 automated tests that run on every push: 19 in Foundry (including fuzz tests and tests against forked Sepolia) and 18 in Python.</li>
         <li>The trading logic: RSI, MACD, SMA 20/50 and Bollinger Bands each vote, and the bot trades when two agree. Stop-loss and take-profit are included.</li>
       </ul>
     </section>
 
     <section class="block" id="decisions">
       <h2>The 30 decisions</h2>
-      <p class="muted">BTC price at each decision. Use "Details" on a row to see exactly what was hashed and signed.</p>
+      <p class="muted">BTC price at each decision. Click a point, or "Details" on a row, to see exactly what was hashed and signed. Each row has its own link.</p>
       <div class="box">
         <div id="price-chart" class="chart"></div>
         <div class="legend">
@@ -98,18 +109,47 @@
           <span><i class="dot dot-exit"></i>Exit</span>
         </div>
       </div>
+      <div class="filters" role="group" aria-label="Filter decisions">
+        <button class="filter is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter" type="button" data-filter="entry" aria-pressed="false">Entries</button>
+        <button class="filter" type="button" data-filter="exit" aria-pressed="false">Exits</button>
+        <button class="filter" type="button" data-filter="failed" aria-pressed="false" disabled title="Available after verifying">Failed checks</button>
+        <span id="filter-count" class="muted small"></span>
+      </div>
       <div class="box table-box">
         <div class="table-scroll">
           <table id="decisions-table" class="decisions collapsed">
             <thead>
-              <tr><th>#</th><th>Date</th><th>Decision</th><th class="num">BTC price</th><th>Check</th><th>Transaction</th><th aria-label="Details"></th></tr>
+              <tr><th>#</th><th>Date</th><th>Decision</th><th class="num">BTC price</th><th title="How each indicator voted: RSI, MACD, SMA 20/50, Bollinger">Votes</th><th>Check</th><th>Transaction</th><th aria-label="Details"></th></tr>
             </thead>
             <tbody id="decision-rows">
-              <tr><td colspan="7" class="muted">Loading…</td></tr>
+              <tr><td colspan="8" class="muted">Loading…</td></tr>
             </tbody>
           </table>
         </div>
         <button id="rows-toggle" class="link-button rows-toggle" type="button" hidden>Show all decisions</button>
+      </div>
+    </section>
+
+    <section class="block" id="trades">
+      <h2>The <span id="trade-count">15</span> trades</h2>
+      <p class="muted">
+        The 30 decisions pair up into entry/exit trades. Returns here are the BTC price change between
+        entry and exit, before fees and position sizing, worked out in your browser from the published data.
+      </p>
+      <div id="trade-stats" class="stat-row"></div>
+      <div class="box">
+        <div id="trade-chart" class="chart"></div>
+      </div>
+      <div class="box table-box">
+        <div class="table-scroll">
+          <table class="trades">
+            <thead>
+              <tr><th>Trade</th><th>Entry</th><th>Exit</th><th class="num">Days held</th><th class="num">Entry price</th><th class="num">Exit price</th><th>Exit reason</th><th class="num">Return</th></tr>
+            </thead>
+            <tbody id="trade-rows"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -225,6 +265,7 @@ python verify.py</code></pre>
       ' integrity="sha384-6Zl0Pc8zjSz8KvmNeXRvUQgY4ryFb+BwDvKCmLYcBME0joAaru491tQgi9B7zsMM"><\/script>');
   }
 </script>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="{{ url_for('static', filename='js/canonical.js') }}"></script>
 <script src="{{ url_for('static', filename='js/chainproof_script.js') }}"></script>
 </body>
