@@ -64,13 +64,14 @@ The server sends only the published data. The visitor's browser hashes it with e
 
 | Part | What it does |
 |---|---|
-| Verify all 30 | Checks every hash and signature in the browser. The results can be downloaded as a JSON report, with the block number that was read |
+| Verify all 30 | Checks every hash and signature in the browser, showing four live steps with running counts and the time taken. A header badge keeps the result in view, and the results can be downloaded as a JSON report with the block number that was read |
+| Records grid | One square per on-chain record, green or red after the check; click one to open that decision |
 | Decisions | Price chart and table with each indicator's vote. Filter by entries, exits or failed checks; click a point or row for the exact hashed bytes; each decision has its own link (`#d-12`) |
 | Trades | The 15 entry/exit trades with per-trade returns, win rate, best and worst |
-| Tamper test | Edit any field of a decision and its hash stops matching the one on-chain |
+| Tamper test | Edit any field, or use a one-click experiment such as "Price +1¢", and its hash stops matching the one on-chain. Changed hash characters are highlighted and each edited field can be undone |
 | ERC-8004 | The agent's validation record, read live from Sepolia |
 
-![Trades breakdown](../docs/dashboard-trades.png)
+![Tamper test](../docs/dashboard-tamper.png)
 
 | Setting | Default | Meaning |
 |---|---|---|

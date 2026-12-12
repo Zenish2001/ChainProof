@@ -58,15 +58,15 @@ Change one price in `results/chainproof_replay_decisions.csv` and run it again: 
 
 The page at [chainproof.zenishborad.me](https://chainproof.zenishborad.me) shows:
 
-- **Verify all 30 decisions.** Your browser hashes each decision, reads its record from Sepolia and recovers the signer. Each record goes green or red, and you can download the results as a JSON report that names the block your browser read from.
+- **Verify all 30 decisions.** Your browser hashes each decision, reads its record from Sepolia and recovers the signer. Four live steps show the progress (connect, read the records, re-hash, recover the signer), each with a running count, and the result says how long the check took. Each record in the grid goes green or red and opens that decision when clicked. A badge in the header keeps the result in view as you scroll, and you can download the results as a JSON report that names the block your browser read from.
 - **The 30 decisions** on a BTC price chart and in a table with each indicator's vote (RSI, MACD, SMA, Bollinger). Filter by entries, exits or failed checks. Click a point or a row to see the exact bytes that were hashed. Each decision has its own link, such as [`#d-17`](https://chainproof.zenishborad.me/#d-17).
 - **The 15 trades** the decisions pair into, with the return of each, the win rate and the best and worst trade.
-- **A tamper test.** Edit any field of a decision and watch its hash stop matching the one on-chain.
+- **A tamper test.** Edit any field of a decision, or use a one-click experiment such as "Price +1¢", and watch its hash stop matching the one on-chain. Every hash character that changed is highlighted, each edited field shows its recorded value with Undo, and putting the values back makes it match again.
 - **The ERC-8004 records**, read live from the Validation Registry.
 
-| Decisions | Trades |
-|---|---|
-| ![Decisions chart and table](docs/dashboard-decisions.png) | ![Trades breakdown](docs/dashboard-trades.png) |
+| Decisions | Trades | Tamper test |
+|---|---|---|
+| ![Decisions chart and table](docs/dashboard-decisions.png) | ![Trades breakdown](docs/dashboard-trades.png) | ![Tamper test](docs/dashboard-tamper.png) |
 
 ## How it works
 
