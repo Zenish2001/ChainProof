@@ -192,18 +192,50 @@
     renderRow(i);
   }
 
+  // Each step's row in the checklist under the Verify button
+  function step(id, state, detail) {
+    const li = $(`step-${id}`);
+    if (!li) return;
+    li.className = state ? `is-${state}` : "";
+    if (detail !== undefined) li.querySelector(".step-detail").textContent = detail;
+  }
+
+  let running = false;
   async function verifyAll() {
+    if (running) return;
+    running = true;
     const btn = $("verify-btn");
     btn.disabled = true;
     btn.textContent = "Verifying…";
-    $("verify-progress").hidden = false;
+    // A fresh run: forget earlier answers and read the chain again
+    Object.keys(results).forEach((k) => delete results[k]);
+    Object.keys(onchain).forEach((k) => delete onchain[k]);
+    DATA.decisions.forEach((d) => {
+      const chip = $(`chip-${d.index}`);
+      if (chip) chip.className = "chip chip-wait";
+      renderRow(d.index);
+    });
+    ["connect", "read", "hash", "sign"].forEach((id) => step(id, "", ""));
+    $("verify-steps").hidden = false;
     $("verify-result").innerHTML = "";
+    setNavStatus("running", 0, DATA.decisions.length);
+    const t0 = performance.now();
+    let current = "connect";
     try {
+      step("connect", "active", "");
       const c = await registry();
-      const count = Number(await retry(() => c.getCommitmentCount()));
       const block = await retry(async () => (await getProvider()).getBlockNumber());
+      step("connect", "done", `block ${block.toLocaleString("en-US")}`);
+      $("step-connect").title = `Read through ${rpcHost}`;
+
+      current = "read";
+      step("read", "active", "");
+      const count = Number(await retry(() => c.getCommitmentCount()));
       const n = Math.min(count, DATA.decisions.length);
-      let done = 0;
+      step("hash", "active", "");
+      step("sign", "active", "");
+
+      let read = 0, hashOk = 0, sigOk = 0, checked = 0;
       const queue = [...Array(n).keys()];
       const worker = async () => {
         while (queue.length) {
@@ -211,43 +243,94 @@
           const chip = $(`chip-${i}`);
           if (chip) chip.className = "chip chip-checking";
           await checkOne(i);
-          done++;
-          $("progress-bar").style.width = `${(done / n) * 100}%`;
-          $("progress-text").textContent = `Checked ${done} of ${n}`;
+          read++;
+          checked++;
+          if (results[i].hashOk) hashOk++;
+          if (results[i].signerOk) sigOk++;
+          step("read", "active", `${read} of ${n}`);
+          step("hash", "active", `${hashOk} of ${checked} match`);
+          step("sign", "active", `${sigOk} of ${checked} by the ChainProof key`);
+          setNavStatus("running", checked, n);
         }
       };
+      current = "read";
       await Promise.all([worker(), worker(), worker()]);
 
-      const hashes = Object.values(results).filter((r) => r.hashOk).length;
-      const sigs = Object.values(results).filter((r) => r.signerOk).length;
-      const allGood = hashes === n && sigs === n;
-      lastRun = { at: new Date().toISOString(), block, count, n, hashes, sigs };
+      const allGood = hashOk === n && sigOk === n;
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      step("read", "done", `${n} of ${n}${count !== n ? ` (the contract holds ${count})` : ""}`);
+      step("hash", hashOk === n ? "done" : "bad", `${hashOk} of ${n} match`);
+      step("sign", sigOk === n ? "done" : "bad", `${sigOk} of ${n} by ${short(DATA.attester, 4)}`);
+
+      const failed = n - Object.values(results).filter((r) => r.hashOk && r.signerOk).length;
+      lastRun = { at: new Date().toISOString(), block, count, n, hashes: hashOk, sigs: sigOk, secs: Number(secs) };
       $("report-btn").hidden = false;
       const failedBtn = document.querySelector('[data-filter="failed"]');
       failedBtn.disabled = false;
       failedBtn.title = "";
-      failedBtn.textContent = `Failed checks (${n - Object.values(results).filter((r) => r.hashOk && r.signerOk).length})`;
+      failedBtn.textContent = `Failed checks (${failed})`;
       if (!allGood) setFilter("failed");
-      $("verify-result").innerHTML = `
-        <p class="result-line ${allGood ? "good" : "bad"}">
-          ${hashes} of ${n} hashes match what's stored on-chain, and ${sigs} of ${n} signatures
-          are from the ChainProof key.
-        </p>
-        <p class="muted small">
-          Your browser did the hashing and read the records from Sepolia (via ${esc(rpcHost)}, at block ${block.toLocaleString("en-US")}).
-          ${count !== DATA.decisions.length ? `The contract holds ${count} records and ${DATA.decisions.length} are published here; the overlap was compared.` : ""}
-        </p>`;
+      setNavStatus(allGood ? "ok" : "bad", n - failed, n);
+      $("verify-result").innerHTML = allGood
+        ? `<p class="result-line good">All ${n} decisions verified in ${secs} s.</p>
+           <p class="muted small">Every hash your browser computed matches the one stored on Sepolia, and every
+           signature recovers to the ChainProof key. Records were read through ${esc(rpcHost)}; nothing here came
+           from this server except the published data.</p>`
+        : `<p class="result-line bad">${failed} of ${n} decisions failed the check.</p>
+           <p class="muted small">${n - hashOk} ${n - hashOk === 1 ? "hash differs" : "hashes differ"} and ${n - sigOk}
+           ${n - sigOk === 1 ? "signature doesn't" : "signatures don't"} recover to the ChainProof key. The table below now shows only the failures.</p>`;
       btn.textContent = "Verify again";
     } catch (err) {
       console.error(err);
+      step(current, "bad", "failed");
+      setNavStatus("error");
       $("verify-result").innerHTML = `<p class="result-line bad">${esc(err.message || "Verification failed.")}</p>`;
       btn.textContent = "Try again";
     } finally {
+      running = false;
       btn.disabled = false;
-      $("verify-progress").hidden = true;
       if (openRows.size) openRows.forEach(renderDetail);
       updateTamper();
     }
+  }
+
+  // The status badge in the sticky header. It shows only once the hero's
+  // Verify button has scrolled out of view, so there is never a duplicate.
+  let navState = "idle";
+  function setNavStatus(state, done, n) {
+    navState = state;
+    const el = $("nav-status");
+    el.className = `nav-status nav-${state}`;
+    el.disabled = state === "running";
+    el.textContent = {
+      idle: `Verify all ${DATA.decisions.length}`,
+      running: `Verifying ${done}/${n}`,
+      ok: `✓ ${done}/${n} verified`,
+      bad: `✕ ${n - done} of ${n} failed`,
+      error: "Couldn't reach Sepolia · retry",
+    }[state];
+  }
+
+  function setupNavStatus() {
+    const el = $("nav-status");
+    setNavStatus("idle");
+    el.addEventListener("click", () => {
+      if (navState === "idle" || navState === "error") {
+        verifyAll();
+      }
+      if (navState === "bad") {
+        $("decisions").scrollIntoView({ behavior: "smooth" });
+      } else {
+        $("verify-btn").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+    if (!("IntersectionObserver" in window)) {
+      el.hidden = false;
+      return;
+    }
+    new IntersectionObserver(([entry]) => {
+      el.hidden = entry.isIntersecting;
+    }).observe($("verify-btn"));
   }
 
   function downloadReport() {
@@ -258,6 +341,7 @@
       chain_id: DATA.chain_id,
       rpc: rpcHost,
       latest_block: lastRun.block,
+      elapsed_seconds: lastRun.secs,
       contract: DATA.contract,
       expected_attester: DATA.attester,
       onchain_record_count: lastRun.count,
@@ -422,9 +506,15 @@
     $("ledger").innerHTML = DATA.decisions
       .map((d) => {
         const hash = hasEthers() ? `, hash ${hashOf(d.canonical).toLowerCase().slice(0, 10)}…` : "";
-        return `<li id="chip-${d.index}" class="chip chip-wait" title="#${d.index} ${esc(actionLabel(d.payload.action))}${hash}">${d.index}</li>`;
+        return `<li><button type="button" id="chip-${d.index}" class="chip chip-wait" data-focus="${d.index}"
+          title="#${d.index} ${esc(actionLabel(d.payload.action))}, ${esc(fmtDate(d.payload.timestamp))}${hash}"
+          aria-label="Decision ${d.index}: ${esc(actionLabel(d.payload.action))} on ${esc(fmtDate(d.payload.timestamp))}. Show details.">${d.index}</button></li>`;
       })
       .join("");
+    $("ledger").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-focus]");
+      if (b) focusDecision(Number(b.dataset.focus));
+    });
   }
 
   function renderRow(i) {
@@ -484,7 +574,9 @@
   // --------------------------------------------------------- price chart
   function renderChart() {
     const ds = DATA.decisions;
-    const W = 960, H = 260, M = { t: 16, r: 16, b: 34, l: 72 };
+    // Drawn at the container's own width so axis text stays at its real size
+    const W = Math.max(320, Math.round($("price-chart").clientWidth || 960));
+    const H = W < 600 ? 220 : 260, M = { t: 16, r: 12, b: 34, l: W < 600 ? 52 : 72 };
     const PW = W - M.l - M.r, PH = H - M.t - M.b;
     const prices = ds.map((d) => d.payload.price);
     let lo = Math.min(...prices), hi = Math.max(...prices);
@@ -691,6 +783,24 @@
     $("tamper-pick").addEventListener("change", (e) => loadTamper(Number(e.target.value)));
     $("tamper-reset").addEventListener("click", () => loadTamper(tamper.index));
     $("tamper-fields").addEventListener("input", onTamperInput);
+    $("tamper-fields").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-revert]");
+      if (!b) return;
+      const d = DATA.decisions[tamper.index];
+      const f = fieldDefs(d.payload).find((x) => x.key === b.dataset.revert);
+      setField(f.key, f.get(d.payload));
+      $(`t-${f.key}`).focus();
+    });
+    document.querySelectorAll("[data-exp]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const p = tamper.edited;
+        const flip = (v) => (v === "BUY" ? "SELL" : "BUY");
+        if (b.dataset.exp === "price") setField("price", Math.round((p.price + 1) * 1e8) / 1e8);
+        if (b.dataset.exp === "cent") setField("price", Math.round((p.price + 0.01) * 1e8) / 1e8);
+        if (b.dataset.exp === "vote" && p.indicators && "ind_rsi_signal" in p.indicators) setField("ind_rsi_signal", flip(p.indicators.ind_rsi_signal));
+        if (b.dataset.exp === "stop") setField("stop_loss", p.risk_params.stop_loss === 0.04 ? 0.03 : 0.04);
+      })
+    );
     loadTamper(0);
   }
 
@@ -704,11 +814,14 @@
         const v = f.get(d.payload);
         const input =
           f.kind === "select"
-            ? `<select data-key="${f.key}">${[...new Set([...(f.options || []), v])]
+            ? `<select id="t-${f.key}" data-key="${f.key}">${[...new Set([...(f.options || []), v])]
                 .map((o) => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`)
                 .join("")}</select>`
-            : `<input data-key="${f.key}" inputmode="decimal" value="${esc(v)}" />`;
-        return `<label class="field"><span class="field-label">${esc(f.label)}</span>${input}</label>`;
+            : `<input id="t-${f.key}" data-key="${f.key}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(v)}" />`;
+        return `<div class="field" data-field="${f.key}">
+          <label class="field-label" for="t-${f.key}">${esc(f.label)}</label>${input}
+          <span class="field-was" hidden></span>
+        </div>`;
       })
       .join("");
 
@@ -718,6 +831,7 @@
       ? "Hashes update as you type. Nothing you do here touches the chain."
       : "This decision contains a value the in-browser serializer can't reproduce exactly, so editing is turned off for it.";
     $("tamper-fields").querySelectorAll("input,select").forEach((el) => (el.disabled = !faithful));
+    document.querySelectorAll("[data-exp]").forEach((b) => (b.disabled = !faithful));
 
     $("tamper-onchain").textContent = onchain[i] ? onchain[i].hash : "Reading from Sepolia…";
     if (!onchain[i]) {
@@ -728,6 +842,36 @@
         });
     }
     updateTamper();
+  }
+
+  // Put a value into a tamper field as if the visitor had typed it
+  function setField(key, value) {
+    const el = $(`t-${key}`);
+    if (!el || el.disabled) return;
+    el.value = String(value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  // Show where two hashes differ, character by character
+  function diffHash(edited, stored) {
+    if (!stored || stored.length !== edited.length) return esc(edited);
+    let out = "", same = 0;
+    for (let k = 0; k < edited.length; k++) {
+      const ch = esc(edited[k]);
+      if (k < 2 || edited[k] === stored[k]) {
+        out += ch;
+        if (k >= 2) same++;
+      } else {
+        out += `<mark class="hx">${ch}</mark>`;
+      }
+    }
+    return { html: out, differ: edited.length - 2 - same };
+  }
+
+  function fmtField(key, v) {
+    if (key === "price") return usd(v);
+    if (key === "stop_loss" || key === "take_profit" || key === "position_size") return `${+(v * 100).toFixed(4)}%`;
+    return String(v);
   }
 
   function onTamperInput(e) {
@@ -753,17 +897,35 @@
     const i = tamper.index;
     const d = DATA.decisions[i];
     const editedHash = hashOf(pyJson(tamper.edited)).toLowerCase();
-    $("tamper-edited").textContent = editedHash;
     const oc = onchain[i];
     if (oc) $("tamper-onchain").textContent = oc.hash;
+    const diff = oc ? diffHash(editedHash, oc.hash) : null;
+    if (diff && typeof diff === "object") {
+      $("tamper-edited").innerHTML = diff.html;
+      $("tamper-diff").textContent = diff.differ === 0
+        ? "Identical to the stored hash."
+        : `${diff.differ} of 64 characters differ.`;
+    } else {
+      $("tamper-edited").textContent = editedHash;
+      $("tamper-diff").textContent = "";
+    }
 
     const changed = fieldDefs(d.payload)
       .filter((f) => f.get(d.payload) !== f.get(tamper.edited))
       .map((f) => f.label);
     $("tamper-fields").querySelectorAll("[data-key]").forEach((el) => {
       const f = fieldDefs(d.payload).find((x) => x.key === el.dataset.key);
-      el.closest(".field").classList.toggle("changed", f.get(d.payload) !== f.get(tamper.edited));
+      const field = el.closest(".field");
+      const isChanged = f.get(d.payload) !== f.get(tamper.edited);
+      field.classList.toggle("changed", isChanged);
+      const was = field.querySelector(".field-was");
+      was.hidden = !isChanged;
+      if (isChanged) {
+        was.innerHTML = `Recorded: <strong>${esc(fmtField(f.key, f.get(d.payload)))}</strong>
+          <button type="button" class="link-button" data-revert="${f.key}">Undo</button>`;
+      }
     });
+    $("tamper-reset").disabled = changed.length === 0;
 
     const verdict = $("tamper-verdict");
     if (!oc) {
@@ -841,6 +1003,14 @@
     // The published data needs no library: show it even if ethers.js can't load
     renderLedger();
     renderChart();
+    let chartW = $("price-chart").clientWidth;
+    window.addEventListener("resize", () => {
+      const w = $("price-chart").clientWidth;
+      if (Math.abs(w - chartW) > 24) {
+        chartW = w;
+        renderChart();
+      }
+    });
     renderTable();
     renderTrades();
     renderPerformance();
@@ -861,6 +1031,7 @@
     $("verify-btn").disabled = false;
     $("verify-btn").addEventListener("click", verifyAll);
     setupTamper();
+    setupNavStatus();
     renderErc8004();
   }
 
