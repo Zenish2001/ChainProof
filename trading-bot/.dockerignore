@@ -2,5 +2,4 @@ __pycache__
 *.pyc
 *.db
 data/*.json
-screenshots
 .env

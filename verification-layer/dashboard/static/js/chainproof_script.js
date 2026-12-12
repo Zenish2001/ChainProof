@@ -495,13 +495,6 @@
     const y = (v) => M.t + PH - ((v - lo) / (hi - lo)) * PH;
     const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
     const line = ds.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.payload.price).toFixed(1)}`).join("");
-    // Faint segment for each holding period, entry to exit
-    const holds = [];
-    for (let i = 0; i < ds.length - 1; i++) {
-      if (ds[i].payload.role === "ENTRY" && ds[i + 1].payload.role === "EXIT") {
-        holds.push(`<line class="hold" x1="${x(i).toFixed(1)}" y1="${y(ds[i].payload.price).toFixed(1)}" x2="${x(i + 1).toFixed(1)}" y2="${y(ds[i + 1].payload.price).toFixed(1)}"/>`);
-      }
-    }
     const dots = ds
       .map(
         (d, i) => `<g class="pt" data-i="${i}" tabindex="0" role="button" aria-label="Decision ${i}: ${esc(actionLabel(d.payload.action))} at ${usd(d.payload.price)} on ${esc(fmtDate(d.payload.timestamp))}. Open details.">
@@ -523,7 +516,6 @@
         <text class="tick" x="${M.l}" y="${H - 8}">${esc(first)}</text>
         <text class="tick" x="${M.l + PW}" y="${H - 8}" text-anchor="end">${esc(last)}</text>
         <path class="price-line" d="${line}"/>
-        ${holds.join("")}
         ${dots}
       </svg>`;
     bindTips(

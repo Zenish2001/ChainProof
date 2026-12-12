@@ -253,7 +253,6 @@ summary { cursor: pointer; color: var(--link); }
 .chart .pt circle:not(.hit) { stroke: var(--box); stroke-width: 2; transition: r 0.12s; }
 .chart .pt:hover circle:not(.hit), .chart .pt:focus-visible circle:not(.hit) { r: 7; }
 .chart .pt:focus-visible .hit, .chart .bar:focus-visible .hit { stroke: var(--link); stroke-width: 2; }
-.hold { stroke: var(--text-2); stroke-width: 2; opacity: 0.35; }
 .bar-fill { fill: var(--accent); }
 .bar:hover .bar-fill, .bar:focus-visible .bar-fill { fill: var(--accent-hover); }
 .bar:hover .hit { fill: rgba(255, 255, 255, 0.03); }
