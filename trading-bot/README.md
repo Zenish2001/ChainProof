@@ -72,5 +72,7 @@ To start fresh, delete `data/trading_bot.db` and `data/paper_portfolio.json`.
 | `GET /api/prices` | Live BTC/ETH/SOL prices with 24h change |
 | `GET /api/market/<symbol>` | Daily candles with indicators, last 10 days of signals |
 | `POST /api/backtest` | Backtest with `symbol`, `position_size`, `stop_loss`, `take_profit` |
+| `POST /api/bot/start`, `POST /api/bot/stop` | Start or stop the bot. Only available when `ALLOW_CONTROL=1` |
+| `GET /healthz` | `ok`, for uptime checks |
 
 Prices come from Coinbase's public API, with CoinGecko as a fallback. No API keys needed.
