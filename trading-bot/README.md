@@ -4,7 +4,7 @@ The trading strategy behind [ChainProof](../README.md), running live on Coinbase
 
 **[Live dashboard](https://bot.zenishborad.me)**
 
-![Trading bot dashboard](../docs/trading-bot.png)
+![Trading bot dashboard on Dec 13, 2026: live Coinbase prices, the paper account and the latest checks](../docs/trading-bot.png)
 
 ## What it does
 
