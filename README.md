@@ -72,10 +72,15 @@ The look is an Oxford-navy palette with an amber accent, taken from the Coolors 
 
 ## How it works
 
-```
-Strategy decision  →  canonical JSON  →  keccak256 hash  →  ECDSA signature  →  ChainProofRegistry (Sepolia)
-                                                                                       ↑
-                               verify.py / dashboard: rebuild hash, read chain, recover signer
+```mermaid
+flowchart LR
+  D[Strategy decision] --> J[Canonical JSON]
+  J --> H[keccak256 hash]
+  H --> S[ECDSA signature]
+  S --> R[(ChainProofRegistry<br/>Sepolia)]
+  P[Published decisions] --> V[verify.py / dashboard]
+  R -->|read records| V
+  V --> O[Hash matches?<br/>Signer is ChainProof?]
 ```
 
 1. **Decide.** Four indicators vote: RSI, MACD, an SMA 20/50 crossover and Bollinger Bands. Two agreeing votes trigger a trade, with stop-loss and take-profit exits. Code in [`trading-bot/`](trading-bot/).
@@ -141,6 +146,16 @@ ChainProof/
 - Key validation requests by `(agentId, requestHash)` to stop a third party registering a public hash first.
 
 Contract sources are left exactly as deployed so they match the on-chain bytecode.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Verification layer](verification-layer/README.md) | `verify.py`, the tamper test, the commitment pipeline and the dashboard |
+| [Validator](validator/README.md) | The ERC-8004 Validation Registry and ChainProofValidator contracts and their tests |
+| [Trading bot](trading-bot/README.md) | The strategy, the backtester and the live paper-trading bot |
+| [Deployments](DEPLOYMENTS.md) | Every contract address, transaction and gas figure |
+| [Agent registration](agent.json) | The ERC-8004 registration file |
 
 ## License
 
