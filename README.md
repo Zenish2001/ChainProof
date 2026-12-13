@@ -64,6 +64,8 @@ The page at [chainproof.zenishborad.me](https://chainproof.zenishborad.me) shows
 - **A tamper test.** Edit any field of a decision, or use a one-click experiment such as "Price +1¢", and watch its hash stop matching the one on-chain. Every hash character that changed is highlighted, each edited field shows its recorded value with Undo, and putting the values back makes it match again.
 - **The ERC-8004 records**, read live from the Validation Registry.
 
+The look is an Oxford-navy palette with an amber accent, taken from the Coolors trending palettes, with green and red kept only for check results. Chart colours are checked for contrast and colour blindness. Type is Space Grotesk for headings, Manrope for text and JetBrains Mono for hashes, all self-hosted (SIL Open Font License), so the page loads no third-party fonts.
+
 | Decisions | Trades | Tamper test |
 |---|---|---|
 | ![Decisions chart and table](docs/dashboard-decisions.png) | ![Trades breakdown](docs/dashboard-trades.png) | ![Tamper test](docs/dashboard-tamper.png) |

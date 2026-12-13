@@ -62,7 +62,7 @@ To start fresh, delete `data/trading_bot.db` and `data/paper_portfolio.json`.
 | `strategies/trading_strategy.py` | Backtester used by the dashboard |
 | `evaluate_backtest.py` | Fees, buy-and-hold benchmark and out-of-sample test |
 | `data/` | SQLite storage and the Coinbase / CoinGecko price client |
-| `frontend/` | Flask dashboard |
+| `frontend/` | Flask dashboard, styled to match the ChainProof page (same navy and amber palette, self-hosted Space Grotesk and Manrope) |
 
 ## API
 

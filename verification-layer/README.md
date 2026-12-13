@@ -71,6 +71,8 @@ The server sends only the published data. The visitor's browser hashes it with e
 | Tamper test | Edit any field, or use a one-click experiment such as "Price +1¢", and its hash stops matching the one on-chain. Changed hash characters are highlighted and each edited field can be undone |
 | ERC-8004 | The agent's validation record, read live from Sepolia |
 
+Design: Oxford navy (`#0d1b2a` `#1b263b` `#415a77` `#778da9` `#e0e1dd`) with an amber accent (`#fca311`), from the Coolors trending palettes. Green and red mean only matched / didn't match; entries and exits are `#219ebc` and `#bc6c25`, checked for contrast and colour-blind separation on the navy surface. Fonts are Space Grotesk, Manrope and JetBrains Mono, served from `dashboard/static/fonts/` (licence in `OFL.txt`).
+
 ![Tamper test](../docs/dashboard-tamper.png)
 
 | Setting | Default | Meaning |
@@ -93,7 +95,7 @@ The server sends only the published data. The visitor's browser hashes it with e
 | `generate_replay_data.py`, `commit_and_sign.py` | Create and sign the commitments |
 | `scripts/` | Deploy the contract and submit commitments |
 | `results/` | Published decisions, commitments, on-chain log and the parameter sweep |
-| `dashboard/` | The verification dashboard (Flask + ethers.js, SVG charts) |
+| `dashboard/` | The verification dashboard (Flask + ethers.js, SVG charts, self-hosted fonts) |
 
 ## Skills shown
 
