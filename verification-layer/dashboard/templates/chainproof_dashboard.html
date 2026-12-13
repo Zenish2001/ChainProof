@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#1b1d1f" />
+  <meta name="theme-color" content="#0d1b2a" />
   <title>ChainProof | Zenish Borad</title>
   <meta name="description" content="ChainProof records each decision of a trading bot on Ethereum Sepolia. Check all 30 in your browser." />
   <meta property="og:type" content="website" />
@@ -16,6 +16,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="canonical" href="{{ site_url }}/" />
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml" />
+  <link rel="preload" href="{{ url_for('static', filename='fonts/manrope.woff2') }}" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="{{ url_for('static', filename='fonts/space-grotesk.woff2') }}" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="{{ url_for('static', filename='fonts/jetbrains-mono.woff2') }}" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/chainproof_style.css') }}" />
 </head>
 <body>
